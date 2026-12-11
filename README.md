@@ -75,7 +75,7 @@ The importer decides how each layer moves from its `id` in `manifest.json` and f
 |---|---|
 | `hips`, `spine`, `chest`, `neck`, `head` | Required. List `hips` first. |
 | `shoulder_l/r`, `arm_l/r`, `hand_l/r` | Arm sway, and the wave gesture. |
-| `leg_l/r` (`knee_l/r`, `foot_l/r`) | Standing weight shift: the hips tilt, the feet stay put. |
+| `leg_l/r` (`knee_l/r`, `foot_l/r`) | Standing weight shift: the hips slide to one side and tilt, the feet stay put. |
 | `skirt_c`, `skirt_l`, `skirt_r` | Skirt sway. |
 | `ear_l`, `ear_r` | Animal ears that flick now and then. |
 | `bust` | Follows the breath a little late, on a spring. |

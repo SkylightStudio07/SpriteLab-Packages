@@ -58,6 +58,8 @@ namespace SpriteLab.RiggingV2
         [SerializeField, Range(0f, 8f)] private float shinSwingDegrees = 2.5f;
         [Tooltip("서 있을 때 골반이 좌우로 기우는 체중 이동 각도(도). 다리 뼈(leg_l/r)가 있을 때만")]
         [SerializeField, Range(0f, 4f)] private float hipShiftDegrees = 2f;
+        [Tooltip("서 있을 때 골반이 좌우로 옮겨 가는 체중 이동 폭 (리그 단위, 100px = 1). 발은 제자리에 남고 상체는 절반만 따라간다")]
+        [SerializeField, Range(0f, 0.3f)] private float hipSlide = 0.08f;
         [Tooltip("두 다리를 서로 반대로 흔드는 각도(도). 발이 미끄러져 보이므로 기본 0")]
         [SerializeField, Range(0f, 3f)] private float legStepDegrees;
         [Header("Props (뼈 이름으로 자동 연결: swing_* + swing_*_tip, flutter_*)")]
@@ -170,6 +172,14 @@ namespace SpriteLab.RiggingV2
         }
 
         private Quaternion hipsRest;
+        // 체중 이동용. 위치는 모두 골반의 부모 공간에서 쉬는 자세로 잰 값
+        private Transform footLeft, footRight;
+        private Quaternion footLeftRest, footRightRest;
+        private Vector3 legLeftScale = Vector3.one, legRightScale = Vector3.one;
+        private Vector3 hipsRestPosition;
+        private Vector2 hipsRestPoint, legLeftPoint, legRightPoint, legLeftEnd, legRightEnd;
+        private bool legLeftPlanted, legRightPlanted;
+        private float leanHeight;
         private Transform earLeft, earRight, bust, shinSwing;
         private Quaternion earLeftRest, earRightRest, shinSwingRest;
         private Vector3 bustRest, bustVelocity, bustOffset;
@@ -231,6 +241,8 @@ namespace SpriteLab.RiggingV2
             earRight = Find("ear_r");
             bust = Find("bust");
             shinSwing = Find("shin_swing");
+            footLeft = Find("foot_l");
+            footRight = Find("foot_r");
 
             var roots = new System.Collections.Generic.List<Transform>();
             var tips = new System.Collections.Generic.List<Transform>();
@@ -338,6 +350,12 @@ namespace SpriteLab.RiggingV2
             legLeftRest = legLeft ? legLeft.localRotation : Quaternion.identity;
             legRightRest = legRight ? legRight.localRotation : Quaternion.identity;
             hipsRest = hips ? hips.localRotation : Quaternion.identity;
+            hipsRestPosition = hips ? hips.localPosition : Vector3.zero;
+            legLeftScale = legLeft ? legLeft.localScale : Vector3.one;
+            legRightScale = legRight ? legRight.localScale : Vector3.one;
+            footLeftRest = footLeft ? footLeft.localRotation : Quaternion.identity;
+            footRightRest = footRight ? footRight.localRotation : Quaternion.identity;
+            CacheWeightShift();
             earLeftRest = earLeft ? earLeft.localRotation : Quaternion.identity;
             earRightRest = earRight ? earRight.localRotation : Quaternion.identity;
             shinSwingRest = shinSwing ? shinSwing.localRotation : Quaternion.identity;
@@ -348,24 +366,72 @@ namespace SpriteLab.RiggingV2
             flutterRests = System.Array.ConvertAll(flutters, t => t ? t.localPosition : Vector3.zero);
         }
 
+        // 체중 이동 계산에 쓰는 쉬는 자세의 관절 위치. 발 뼈가 없으면 무릎을 다리 끝으로 본다
+        private void CacheWeightShift()
+        {
+            legLeftPlanted = legRightPlanted = false;
+            leanHeight = 0f;
+            if (!hips) return;
+            Vector2 Point(Transform bone) => hips.parent ? (Vector2)hips.parent.InverseTransformPoint(bone.position) : (Vector2)bone.position;
+            Transform End(Transform foot, Transform leg, string knee)
+            {
+                if (foot) return foot;
+                foreach (var t in leg.GetComponentsInChildren<Transform>(true))
+                    if (t.name == knee) return t;
+                return null;
+            }
+            hipsRestPoint = Point(hips);
+            if (legLeft && End(footLeft, legLeft, "knee_l") is Transform leftEnd)
+            {
+                legLeftPoint = Point(legLeft); legLeftEnd = Point(leftEnd); legLeftPlanted = true;
+            }
+            if (legRight && End(footRight, legRight, "knee_r") is Transform rightEnd)
+            {
+                legRightPoint = Point(legRight); legRightEnd = Point(rightEnd); legRightPlanted = true;
+            }
+            if (spine && head) leanHeight = Mathf.Max(0.01f, Point(head).y - Point(spine).y);
+        }
+
+        // 골반 관절이 옮겨 간 뒤에도 다리 끝(발)이 쉬던 자리에 남으려면 다리가 돌아야 하는 각도(도)와 늘어나야 하는 비율.
+        // 돌리기만 하면 길이가 조금 안 맞아 발이 뜨거나 가라앉으므로, 다리를 1% 안팎으로 늘이고 줄여 정확히 맞춘다
+        private float PlantAngle(bool planted, Vector2 legPoint, Vector2 endPoint, float slide, float hipShift, out float stretch)
+        {
+            stretch = 1f;
+            if (!planted) return 0f;
+            var joint = hipsRestPoint + new Vector2(slide, 0f) + (Vector2)(Quaternion.Euler(0f, 0f, hipShift) * (legPoint - hipsRestPoint));
+            var rest = endPoint - legPoint;
+            var now = endPoint - joint;
+            if (rest.sqrMagnitude > 0.000001f) stretch = now.magnitude / rest.magnitude;
+            return Vector2.SignedAngle(rest, now);
+        }
+
         private void Update()
         {
             if (!automaticIdle) return;
             var phase = Time.time * idleSpeed;
             var sway = Mathf.Sin(phase) * bodySwayDegrees;
             var breath = (Mathf.Sin(phase * 1.7f - 0.8f) + 1f) * 0.5f;
-            // 서 있는 캐릭터의 체중 이동: 골반이 천천히 기울고, 다리와 상체는 반대로 돌아 발은 제자리·상체는 곧게 남는다
-            var hipShift = hips && legLeft && legRight ? Mathf.Sin(phase * 0.45f + 0.9f) * hipShiftDegrees : 0f;
-            if (hips && legLeft && legRight) hips.localRotation = hipsRest * Quaternion.Euler(0f, 0f, hipShift);
+            // 서 있는 캐릭터의 체중 이동: 골반이 천천히 한쪽으로 옮겨 가며 기울고(실리는 쪽 골반이 올라감),
+            // 다리는 발이 제자리에 남도록 돌고, 상체는 이동의 절반을 되돌린다(허리가 안쪽으로 기울고 가슴이 다시 선다)
+            var standing = hips && legLeft && legRight;
+            var weight = standing ? Mathf.Sin(phase * 0.45f + 0.9f) : 0f;
+            var hipShift = weight * hipShiftDegrees;
+            var slide = weight * hipSlide;
+            if (standing)
+            {
+                hips.localRotation = hipsRest * Quaternion.Euler(0f, 0f, hipShift);
+                hips.localPosition = hipsRestPosition + new Vector3(slide, 0f, 0f);
+            }
+            var lean = standing && leanHeight > 0f ? Mathf.Atan2(slide * 0.5f, leanHeight) * Mathf.Rad2Deg : 0f;
             if (spine)
             {
-                spine.localRotation = spineRest * Quaternion.Euler(0f, 0f, sway * 0.45f - hipShift);
+                spine.localRotation = spineRest * Quaternion.Euler(0f, 0f, sway * 0.45f - hipShift + lean);
                 // 숨쉬기 리듬에 맞춰 상체가 살짝 오르내린다
                 spine.localPosition = spinePosition + new Vector3(0f, (breath - 0.5f) * 2f * bodyBob, 0f);
             }
             if (chest)
             {
-                chest.localRotation = chestRest * Quaternion.Euler(0f, 0f, sway);
+                chest.localRotation = chestRest * Quaternion.Euler(0f, 0f, sway - lean);
                 chest.localScale = chestScale + new Vector3(breathingScale * breath * 0.35f, breathingScale * breath, 0f);
             }
             if (neck) neck.localRotation = neckRest * Quaternion.Euler(0f, 0f, -sway * 0.55f);
@@ -376,8 +442,22 @@ namespace SpriteLab.RiggingV2
             if (skirtRight) skirtRight.localRotation = skirtRightRest * Quaternion.Euler(0f, 0f, -skirtSway * 0.85f);
             // 다리를 번갈아 흔들면 발이 바닥에서 미끄러져 보여서 기본은 0. 발은 고정, 골반만 체중 이동한다
             var step = Mathf.Sin(phase * 0.72f + 0.2f) * legStepDegrees;
-            if (legLeft) legLeft.localRotation = legLeftRest * Quaternion.Euler(0f, 0f, step - hipShift);
-            if (legRight) legRight.localRotation = legRightRest * Quaternion.Euler(0f, 0f, -step - hipShift);
+            float stretchLeft = 1f, stretchRight = 1f;
+            var plantLeft = standing ? PlantAngle(legLeftPlanted, legLeftPoint, legLeftEnd, slide, hipShift, out stretchLeft) : 0f;
+            var plantRight = standing ? PlantAngle(legRightPlanted, legRightPoint, legRightEnd, slide, hipShift, out stretchRight) : 0f;
+            if (legLeft)
+            {
+                legLeft.localRotation = legLeftRest * Quaternion.Euler(0f, 0f, step + plantLeft - hipShift);
+                legLeft.localScale = legLeftScale * stretchLeft;
+            }
+            if (legRight)
+            {
+                legRight.localRotation = legRightRest * Quaternion.Euler(0f, 0f, -step + plantRight - hipShift);
+                legRight.localScale = legRightScale * stretchRight;
+            }
+            // 발은 다리가 돈 만큼 되돌려 바닥에 수평으로 남긴다
+            if (footLeft && standing) footLeft.localRotation = footLeftRest * Quaternion.Euler(0f, 0f, -plantLeft);
+            if (footRight && standing) footRight.localRotation = footRightRest * Quaternion.Euler(0f, 0f, -plantRight);
             UpdateEars();
             ApplyGesture();
             UpdateBust(phase);

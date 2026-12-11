@@ -75,7 +75,7 @@ face.SetEyeOpen(0f);       // 0 = 감은 눈, 1 = 뜬 눈
 |---|---|
 | `hips`, `spine`, `chest`, `neck`, `head` | 필수. `hips`를 맨 처음에 적습니다. |
 | `shoulder_l/r`, `arm_l/r`, `hand_l/r` | 팔 흔들림, 손 흔들기 몸짓. |
-| `leg_l/r` (`knee_l/r`, `foot_l/r`) | 서 있을 때 체중 이동. 골반이 기울고 발은 제자리. |
+| `leg_l/r` (`knee_l/r`, `foot_l/r`) | 서 있을 때 체중 이동. 골반이 한쪽으로 옮겨 가며 기울고 발은 제자리. |
 | `skirt_c`, `skirt_l`, `skirt_r` | 치마 흔들림. |
 | `ear_l`, `ear_r` | 가끔 파닥이는 동물 귀. |
 | `bust` | 숨쉬기를 조금 늦게 따라 출렁임. |
