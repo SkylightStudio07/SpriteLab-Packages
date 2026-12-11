@@ -10,7 +10,7 @@ Sprite Lab 캐릭터 리그용 Unity 패키지 모음입니다. 지금은 `com.s
 - **런타임 움직임**: 숨쉬기, 몸과 머리 흔들림, 머리카락, 동물 귀, 꼬리와 리본, 눈 깜빡임, 말할 때 벌리는 입, 몸짓 네 가지(끄덕, 갸웃, 들썩, 손 흔들기).
 - **UI용 프리팹**: 같은 캐릭터를 Canvas 안에 그리는 `RawImage` 프리팹도 같이 만듭니다.
 - 예전 형식인 "Rigging V1" ZIP(레이어만 있고 뼈 없음)도 가져옵니다.
-- Windows에서는 Sprite Lab 사이트의 `spritelab-unity://` 링크를 받아 그 리그를 가져옵니다. 이 기능이 PC에서 바꾸는 것은 [원클릭 링크](#원클릭-링크-windows)에 적었습니다.
+- Windows에서는 Sprite Lab 사이트의 `spritelab-unity://` 링크를 받아 그 리그를 가져옵니다. 직접 켜기 전에는 꺼져 있습니다. [원클릭 링크](#원클릭-링크-windows)를 보세요.
 
 ## 리그는 어디서 나오나
 
@@ -105,12 +105,14 @@ face.SetEyeOpen(0f);       // 0 = 감은 눈, 1 = 뜬 눈
 
 ## 원클릭 링크 (Windows)
 
-Sprite Lab 사이트는 `spritelab-unity://` 링크로 리그를 Unity에서 열 수 있습니다. 이를 위해 패키지는 에디터가 패키지를 불러오는 즉시, 묻지 않고 다음을 합니다.
+Sprite Lab 사이트는 `spritelab-unity://` 링크로 리그를 Unity에서 열 수 있습니다. 이 기능은 `Tools > Sprite Lab > One-click Link > Enable for this project`를 실행하기 전에는 꺼져 있습니다. 패키지를 설치한 것만으로는 프로젝트 밖에 아무것도 쓰지 않습니다.
 
-- `%LOCALAPPDATA%\SpriteLabUnityLink\`에 작은 스크립트, 에디터 경로, 프로젝트 경로를 쓰고, 그 안의 heartbeat 파일을 2초마다 갱신합니다.
+Enable은 두 가지를 합니다.
+
+- `%LOCALAPPDATA%\SpriteLabUnityLink\`에 작은 스크립트, 에디터 경로, 프로젝트 경로를 씁니다. 그 프로젝트의 에디터가 열려 있는 동안에는 그 안의 heartbeat 파일도 2초마다 갱신합니다.
 - Windows 사용자 계정에 `spritelab-unity://` 프로토콜을 등록합니다(`HKCU\Software\Classes\spritelab-unity`).
 
-`Tools > Sprite Lab > One-click Link > Disable`로 레지스트리 항목을 지울 수 있지만, 에디터가 스크립트를 다시 불러오면 패키지가 다시 등록합니다. 마지막으로 패키지를 불러온 에디터의 프로젝트가 링크를 받습니다.
+Enable을 실행한 프로젝트만 링크를 받습니다. 다른 프로젝트에서 Enable을 실행하면 링크가 그쪽으로 옮겨 갑니다. `Tools > Sprite Lab > One-click Link > Disable`은 레지스트리 항목과 저장해 둔 프로젝트 정보를 지우며, 다시 Enable을 실행할 때까지 꺼진 채로 있습니다.
 
 링크는 HTTPS 주소(또는 이 컴퓨터)만 가리킬 수 있고, 호스트마다 첫 다운로드 전에 에디터가 물어봅니다.
 

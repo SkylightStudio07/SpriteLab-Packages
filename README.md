@@ -10,7 +10,7 @@ Unity packages for Sprite Lab character rigs. There is one package so far, `com.
 - **Moves the character at runtime**: breathing, body and head sway, hair, animal ears, tails and ribbons, blinking, an open mouth for talking, and four gestures (nod, tilt, laugh, wave).
 - **Builds a UI version too**: a `RawImage` prefab that draws the same character inside a Canvas.
 - Imports the older "Rigging V1" ZIP (layers only, no bones).
-- On Windows, receives `spritelab-unity://` links from the Sprite Lab site and imports the linked rig. See [One-click link](#one-click-link-windows) for what this changes on your machine.
+- On Windows, receives `spritelab-unity://` links from the Sprite Lab site and imports the linked rig. This is off until you turn it on; see [One-click link](#one-click-link-windows).
 
 ## Where a rig comes from
 
@@ -105,12 +105,14 @@ The importer decides how each layer moves from its `id` in `manifest.json` and f
 
 ## One-click link (Windows)
 
-The Sprite Lab site can open a rig in Unity through a `spritelab-unity://` link. To make that work, the package does the following as soon as the editor loads it, without asking:
+The Sprite Lab site can open a rig in Unity through a `spritelab-unity://` link. This is off until you run `Tools > Sprite Lab > One-click Link > Enable for this project`. Installing the package alone writes nothing outside your project.
 
-- writes a small script, the editor path and the project path to `%LOCALAPPDATA%\SpriteLabUnityLink\`, and updates a heartbeat file there every two seconds,
+Enable does two things:
+
+- writes a small script, the editor path and the project path to `%LOCALAPPDATA%\SpriteLabUnityLink\`. While that project's editor is open, it also updates a heartbeat file there every two seconds.
 - registers the `spritelab-unity://` protocol for your Windows user (`HKCU\Software\Classes\spritelab-unity`).
 
-`Tools > Sprite Lab > One-click Link > Disable` removes the registry entry, but the package registers it again the next time the editor reloads scripts. The project whose editor loaded last is the one that receives links.
+Only the project you enabled receives links. Enabling another project moves the link to that one. `Tools > Sprite Lab > One-click Link > Disable` removes the registry entry and the saved project, and the link stays off until you enable it again.
 
 A link can only point to an HTTPS address (or to this computer), and the editor asks before the first download from each host.
 
