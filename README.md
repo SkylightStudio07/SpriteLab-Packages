@@ -120,3 +120,7 @@ A link can only point to an HTTPS address (or to this computer), and the editor 
 
 - Dialogs and log messages are in Korean.
 - The editor code uses Unity's 2D Animation sprite data providers, so the skin weights are stored in the texture import settings of each layer.
+
+## License
+
+[MIT License](LICENSE).
